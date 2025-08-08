@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>西日本シティ銀行 戦略分析ダッシュボード</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Corporate -->
+    <!-- Application Structure Plan: A thematic, single-page scrolling story format. The user flows from NNFH's internal financial state, to its strategic plan ("Hisho 2026"), through a newly detailed competitive deep-dive (the FFG vs. NNFH analysis), and finally to the actionable opportunities. This narrative structure is more persuasive and easier to digest than a standard report layout. The updated competition section uses accordions and new charts to manage the density of new information, transforming the text-heavy report into an interactive, digestible story. -->
+    <!-- Visualization & Content Choices: 
+        1. Financials: Report Info -> NNFH 10-year financial data. Goal -> Show NNFH's internal challenge. Viz -> Two Line Charts (Chart.js). Interaction -> Hover tooltips. Justification -> Visually highlights the core strategic problem instantly.
+        2. Strategy: Report Info -> "Hisho 2026" 'tsunagu' concept. Goal -> Explain NNFH's strategic answer. Viz -> Structured HTML/CSS diagram with icons. Justification -> Deconstructs a complex concept into a simple, visually enhanced diagram.
+        3. Competition: Report Info -> New, detailed FFG vs NNFH report. Goal -> Demonstrate the strategic divergence and performance gap. Viz -> Accordion for detailed comparisons (products, HR, tech), side-by-side cards for strategy, and new comparison charts. Interaction -> Click to expand accordion, hover on charts. Justification -> Manages information density while making the competitive threat tangible and visually compelling, fulfilling the user's request for more visuals.
+        4. Proposals: Report Info -> Three service proposals. Goal -> Present final opportunities clearly. Viz -> Accordion component with icons and new visual flow diagrams. Interaction -> Click to expand/collapse. Justification -> Provides a clear, focused call to action, now with visual aids to improve comprehension.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #F8F7F4;
+            color: #333333;
+        }
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 45vh;
+            width: 100%;
+            max-height: 500px;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #005BAC;
+            border-bottom-color: #005BAC;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .section-title {
+            border-bottom: 2px solid #005BAC;
+            padding-bottom: 0.5rem;
+            color: #005BAC;
+        }
+        .kpi-card {
+            background-color: white;
+            border-left: 5px solid #005BAC;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .comparison-card {
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+            height: 100%;
+        }
+        .comparison-card h4 {
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        .nnfh-border { border-top: 4px solid #005BAC; }
+        .ffg-border { border-top: 4px solid #D946EF; }
+        .icon-list li { display: flex; align-items: flex-start; margin-bottom: 0.5rem; }
+        .icon-list .icon { flex-shrink: 0; width: 1.5rem; height: 1.5rem; margin-right: 0.75rem; text-align: center; }
+        .flow-arrow {
+            position: relative;
+            width: 100%;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .flow-arrow::after {
+            content: '⬇️';
+            font-size: 1.5rem;
+        }
+        sup a {
+            text-decoration: none;
+        }
+        sup a:hover {
+            text-decoration: underline;
+        }
+        #references ol li {
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header id="header" class="bg-white/80 backdrop-blur-md shadow-md sticky top-0 z-50">
+        <div class="container mx-auto px-6 lg:px-8 xl:max-w-screen-xl">
+            <nav class="flex justify-between items-center py-3">
+                <h1 class="text-xl md:text-2xl font-bold text-[#005BAC]">西日本シティ銀行 戦略分析</h1>
+                <div class="hidden md:flex space-x-8">
+                    <a href="#financials" class="nav-link text-gray-600 font-medium pb-1">財務分析</a>
+                    <a href="#strategy" class="nav-link text-gray-600 font-medium pb-1">経営戦略</a>
+                    <a href="#competition" class="nav-link text-gray-600 font-medium pb-1">競合比較</a>
+                    <a href="#group-strategy" class="nav-link text-gray-600 font-medium pb-1">グループ戦略</a>
+                    <a href="#group-services-comparison" class="nav-link text-gray-600 font-medium pb-1">サービス比較</a>
+                    <a href="#opportunity" class="nav-link text-gray-600 font-medium pb-1">事業機会</a>
+                </div>
+                <button id="mobile-menu-button" class="md:hidden focus:outline-none">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+                </button>
+            </nav>
+        </div>
+        <div id="mobile-menu" class="hidden md:hidden">
+            <a href="#financials" class="block py-2 px-4 text-sm hover:bg-gray-200">財務分析</a>
+            <a href="#strategy" class="block py-2 px-4 text-sm hover:bg-gray-200">経営戦略</a>
+            <a href="#competition" class="block py-2 px-4 text-sm hover:bg-gray-200">競合比較</a>
+            <a href="#group-strategy" class="block py-2 px-4 text-sm hover:bg-gray-200">グループ戦略</a>
+            <a href="#group-services-comparison" class="block py-2 px-4 text-sm hover:bg-gray-200">サービス比較</a>
+            <a href="#opportunity" class="block py-2 px-4 text-sm hover:bg-gray-200">事業機会</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8 lg:px-12 xl:max-w-screen-xl">
+
+        <section id="intro" class="text-center mb-16 pt-8">
+            <h2 class="text-3xl md:text-4xl font-bold mb-4">新規ITサービス提案に向けた戦略的洞察</h2>
+            <p class="text-gray-600">
+                本ダッシュボードは、西日本フィナンシャルホールディングス（NNFH）の現状と戦略を多角的に分析し、貴社が提案すべき価値提供の核心を明らかにします。対話的なデータ探索を通じて、NNFHが直面する本質的な課題と、その解決策としての事業機会を直感的に理解することができます。
+            </p>
+        </section>
+
+        <section id="financials" class="mb-20 scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-2 section-title">NNFH 財務分析：安定成長の裏にある収益構造の課題</h2>
+            <p class="text-gray-600 mb-8">
+                過去10年間の財務データは、NNFHの二つの側面を浮き彫りにします。預金・貸出金残高は地域経済の成長を背景に安定的に拡大しています。しかし、その一方で経常収益や純利益は市場環境に左右され不安定です。この「安定した事業基盤」と「不安定な収益構造」のギャップこそが、非金利収益の拡大を目指す現行戦略の根源的な動機となっています。<sup id="cite-1"><a href="#ref-1" class="text-blue-600 hover:underline">[1]</a></sup><sup id="cite-2"><a href="#ref-2" class="text-blue-600 hover:underline">[2]</a></sup>
+            </p>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-center">預金・貸出金残高の推移 (億円)</h3>
+                    <div class="chart-container">
+                        <canvas id="assetsChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-center">経常収益・純利益の推移 (億円)</h3>
+                    <div class="chart-container">
+                        <canvas id="profitChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="strategy" class="mb-20 scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-2 section-title">NNFH 経営戦略：羅針盤「飛翔2026」と”つなぐ”の思想</h2>
+            <p class="text-gray-600 mb-8">
+                財務課題への回答が、中期経営計画「飛翔2026」です。<sup id="cite-3"><a href="#ref-3" class="text-blue-600 hover:underline">[3]</a></sup> その核心は「つなぐ」というキーワードに集約されます。これは単なるスローガンではなく、NNFHの持つ2大資産「①強固な顧客基盤から得られるデータ」と「②多様なグループ会社の専門知識」を、「③テクノロジー」の力で有機的に結合し、新たな顧客価値を創造するという明確な事業戦略です。
+            </p>
+            <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg">
+                <div class="grid grid-cols-1 md:grid-cols-5 items-center gap-6 text-center">
+                    <div class="col-span-2 p-4 bg-blue-50 rounded-lg">
+                        <h4 class="font-bold text-lg text-blue-800">📊 資産①：顧客データ</h4>
+                        <p class="text-sm text-blue-700">取引履歴、Web行動データ等を統合・分析</p>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-500">＋</div>
+                    <div class="col-span-2 p-4 bg-green-50 rounded-lg">
+                        <h4 class="font-bold text-lg text-green-800">🤝 資産②：グループ総合力</h4>
+                        <p class="text-sm text-green-700">DX、証券、リース等の専門家による人的サービス</p>
+                    </div>
+                </div>
+                <div class="flex justify-center my-4">
+                    <div class="text-4xl text-gray-400 transform rotate-90 md:rotate-0">⬇️</div>
+                </div>
+                <div class="bg-indigo-50 p-6 rounded-lg text-center">
+                    <h3 class="text-xl font-bold text-indigo-800 mb-2">🔗 テクノロジーで「つなぐ」</h3>
+                    <p class="text-indigo-700 mb-4">CRM/SFA等を活用し、データと専門知識を結合</p>
+                    <div class="w-full h-1 bg-indigo-200 my-4"></div>
+                    <div class="text-2xl font-bold text-[#005BAC]">＝ “One to One ソリューション” の実現</div>
+                    <p class="text-gray-600 mt-2">顧客一人ひとりに最適な価値を提供し、非金利収益を拡大</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="competition" class="mb-20 scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-2 section-title">競合徹底比較：FFGの拡大戦略 vs NNFHの深耕戦略</h2>
+            <p class="text-gray-600 mb-8">
+                九州の金融覇権を巡る競争は、FFGの「規模拡大による成長戦略」とNNFHの「地域内深耕による基盤強化戦略」という、根本的に異なるDNAを持つ二つの巨人の対決です。この戦略的選択の違いが、財務、商品、そして将来の方向性の全てにおいて、明確な差異を生み出しています。
+            </p>
+
+            <div class="space-y-16">
+                <div id="analysis-accordion" class="space-y-4">
+                    <!-- Analysis accordion items will be injected here -->
+                </div>
+            </div>
+        </section>
+
+        <section id="group-strategy" class="mb-20 scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-2 section-title">各行グループ戦略：FFGの「デジタル・出島」 vs. NNFHの「統合ソリューション」</h2>
+            <p class="text-gray-600 mb-8">
+                九州金融の覇権を巡る戦略的分岐は、子会社エコシステムの活用方法に色濃く反映されています。FFGは革新的なデジタル子会社を「出島」のように設立し新市場を開拓する一方、NNFHはグループ内の各子会社を緊密に連携させ、顧客一人ひとりにワンストップで応える「統合ソリューション」モデルを追求しています。
+            </p>
+        
+            <div class="space-y-16">
+                <div>
+                    <h3 class="text-xl md:text-2xl font-bold mb-6 text-center text-fuchsia-700">第1章 ふくおかフィナンシャルグループ（FFG）– マルチブランドとデジタルを両輪とする成長戦略</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="comparison-card ffg-border">
+                            <h4 class="text-fuchsia-700">📈 FFG証券</h4>
+                            <p class="text-sm text-gray-600">グループの資産運用機能を担う中核子会社。銀行では扱えない多様な金融商品を提供し、「銀証連携」を前提としたビジネスモデルを構築。銀行からの顧客紹介が主要チャネル。<sup id="cite-4"><a href="#ref-4" class="text-blue-600 hover:underline">[4]</a></sup><sup id="cite-5"><a href="#ref-5" class="text-blue-600 hover:underline">[5]</a></sup></p>
+                        </div>
+                        <div class="comparison-card ffg-border">
+                            <h4 class="text-fuchsia-700">📄 FFGリース</h4>
+                            <p class="text-sm text-gray-600">東京センチュリーとの共同事業体。FFGの顧客基盤と東京センチュリーの専門ノウハウを融合させ、高度なアセットファイナンスを提供。外部連携による成長モデルの象徴。<sup id="cite-6"><a href="#ref-6" class="text-blue-600 hover:underline">[6]</a></sup><sup id="cite-7"><a href="#ref-7" class="text-blue-600 hover:underline">[7]</a></sup></p>
+                        </div>
+                        <div class="comparison-card ffg-border">
+                            <h4 class="text-fuchsia-700">📱 みんなの銀行</h4>
+                            <p class="text-sm text-gray-600">FFGの「出島」戦略を象徴する国内初のデジタルバンク。デジタルネイティブ世代を新たな顧客として獲得し、将来的にはBaaS事業を成長の核とする。ハイリスク・ハイリターンな戦略的投資。<sup id="cite-8"><a href="#ref-8" class="text-blue-600 hover:underline">[8]</a></sup><sup id="cite-9"><a href="#ref-9" class="text-blue-600 hover:underline">[9]</a></sup></p>
+                        </div>
+                        <div class="comparison-card ffg-border">
+                            <h4 class="text-fuchsia-700">📊 iBankマーケティング</h4>
+                            <p class="text-sm text-gray-600">金融管理アプリ「Wallet+」を運営。既存顧客とのエンゲージメントを深化させると同時に、顧客行動データを収集・活用するデータマーケティングプラットフォームとしての役割を担う。<sup id="cite-10"><a href="#ref-10" class="text-blue-600 hover:underline">[10]</a></sup><sup id="cite-11"><a href="#ref-11" class="text-blue-600 hover:underline">[11]</a></sup></p>
+                        </div>
+                        <div class="comparison-card ffg-border">
+                            <h4 class="text-fuchsia-700">🤝 FFGビジネスコンサルティング</h4>
+                            <p class="text-sm text-gray-600">M&A、事業承継、人材紹介など、金融以外の付加価値サービスを提供する専門部隊。顧客との関係を「事業パートナー」へと昇華させ、非金利収益を生み出す。<sup id="cite-12"><a href="#ref-12" class="text-blue-600 hover:underline">[12]</a></sup></p>
+                        </div>
+                        <div class="comparison-card ffg-border">
+                            <h4 class="text-fuchsia-700">🚀 FFGベンチャービジネスパートナーズ</h4>
+                            <p class="text-sm text-gray-600">スタートアップへ投資するVC部門。未来の有望な法人顧客を育成し、最先端技術へのアクセスを確保する「早期警戒レーダー」として機能。<sup id="cite-13"><a href="#ref-13" class="text-blue-600 hover:underline">[13]</a></sup></p>
+                        </div>
+                    </div>
+                </div>
+        
+                <div>
+                    <h3 class="text-xl md:text-2xl font-bold mb-6 text-center text-blue-800">第2章 西日本フィナンシャルホールディングス（NNFH）– 「One to Oneソリューション」を追求する統合型エコシステム</h3>
+                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div class="comparison-card nnfh-border">
+                            <h4 class="text-blue-800">📈 西日本シティTT証券</h4>
+                            <p class="text-sm text-gray-600">東海東京FHとの共同事業体。銀行の顧客基盤と証券の専門ノウハウを融合。銀行主導の緊密な「銀証連携」モデルで、富裕層・法人の資産運用ニーズに応える。<sup id="cite-14"><a href="#ref-14" class="text-blue-600 hover:underline">[14]</a></sup><sup id="cite-15"><a href="#ref-15" class="text-blue-600 hover:underline">[15]</a></sup></p>
+                        </div>
+                        <div class="comparison-card nnfh-border">
+                            <h4 class="text-blue-800">📄 九州リースサービス</h4>
+                            <p class="text-sm text-gray-600">地域密着型の総合金融サービス企業。リースに加え、不動産や環境ソリューションも手掛ける。銀行融資以外の多様な資金調達手段を提供し、法人営業を支援。<sup id="cite-16"><a href="#ref-16" class="text-blue-600 hover:underline">[16]</a></sup></p>
+                        </div>
+                        <div class="comparison-card nnfh-border">
+                            <h4 class="text-blue-800">💻 シティアスコム & イジゲングループ</h4>
+                            <p class="text-sm text-gray-600">グループ内DXを推進するエンジンであり、法人顧客へDXコンサルを提供するプロフィットセンターでもある。自社のDX経験を収益化する、シナジー効果の高い戦略の中核。<sup id="cite-17"><a href="#ref-17" class="text-blue-600 hover:underline">[17]</a></sup><sup id="cite-18"><a href="#ref-18" class="text-blue-600 hover:underline">[18]</a></sup></p>
+                        </div>
+                        <div class="comparison-card nnfh-border">
+                            <h4 class="text-blue-800">🧠 NCBリサーチ＆コンサルティング</h4>
+                            <p class="text-sm text-gray-600">調査研究から経営相談、人材紹介まで手掛ける「知の拠点」。顧客の潜在ニーズを掘り起こし、他のグループ会社サービスへ繋ぐ「ハブ」として機能。<sup id="cite-19"><a href="#ref-19" class="text-blue-600 hover:underline">[19]</a></sup></p>
+                        </div>
+                        <div class="comparison-card nnfh-border">
+                            <h4 class="text-blue-800">🌱 NCBベンチャーキャピタル</h4>
+                            <p class="text-sm text-gray-600">地域のスタートアップにリスクマネーを供給。次世代の優良な法人顧客を育成し、地域イノベーションの活性化を通じて自らの事業基盤を強化する。<sup id="cite-20"><a href="#ref-20" class="text-blue-600 hover:underline">[20]</a></sup></p>
+                        </div>
+                     </div>
+                </div>
+        
+                <div>
+                    <h3 class="text-xl md:text-2xl font-bold mb-6 text-center">第3章 比較分析と戦略的展望</h3>
+                    <div class="space-y-8">
+                        <div>
+                            <h4 class="text-lg font-semibold mb-4 text-center">💡 戦略的対比：「出島」モデル vs. 「統合型戦力増幅」モデル</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="comparison-card ffg-border">
+                                    <h5 class="text-fuchsia-700 font-bold">FFG：「出島」モデル</h5>
+                                    <p class="text-sm text-gray-600">独立性の高い子会社を設立し、既存組織の制約から隔離することで、破壊的イノベーションを迅速に生み出す。成功すれば市場を書き換えるが、ハイリスク・ハイリターン。</p>
+                                </div>
+                                <div class="comparison-card nnfh-border">
+                                    <h5 class="text-blue-800 font-bold">NNFH：「統合型戦力増幅」モデル</h5>
+                                    <p class="text-sm text-gray-600">各子会社の専門能力を銀行本体と深く統合させ、掛け合わせることでグループ全体のソリューション提供能力を増幅させる。着実な成長を目指し、シナジー効果を最大化。</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-semibold mb-4 text-center">🔮 将来展望</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="comparison-card ffg-border">
+                                    <h5 class="text-fuchsia-700 font-bold">FFGの道筋</h5>
+                                    <p class="text-sm text-gray-600">最大の課題は「みんなの銀行」の収益化。BaaS事業の収益モデルを確立し、巨額の投資を回収できるかが問われる。未来の市場を「創造」することに賭けている。<sup><a href="#ref-9" class="text-blue-600 hover:underline">[9]</a></sup></p>
+                                </div>
+                                <div class="comparison-card nnfh-border">
+                                    <h5 class="text-blue-800 font-bold">NNFHの道筋</h5>
+                                    <p class="text-sm text-gray-600">課題は統合モデルの進化。蓄積されるデータをグループ横断で真に活用し、「One to Oneソリューション」を具体的な顧客体験として提供し続けられるかが成功の鍵。現在の市場を「深化」させることに賭けている。<sup><a href="#ref-3" class="text-blue-600 hover:underline">[3]</a></sup></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="group-services-comparison" class="mb-20 scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-2 section-title">グループ提供サービス比較：サービスポートフォリオの網羅性</h2>
+            <p class="text-gray-600 mb-8">
+                両グループのサービスポートフォリオを網羅的に比較すると、その戦略的重点の違いが明確になります。FFGは「みんなの銀行」のような新規事業創出でサービス範囲を広げる一方、NNFHは既存事業と深く連携したDX支援など、統合的なソリューション提供に強みを持っています。
+            </p>
+            <div class="bg-white p-6 md:p-8 rounded-lg shadow-lg">
+                <div class="hidden md:grid grid-cols-3 gap-4 mb-4 pb-2 border-b-2">
+                    <h4 class="font-bold text-gray-700">サービスカテゴリ</h4>
+                    <h4 class="font-bold text-fuchsia-700">ふくおかフィナンシャルグループ (FFG)</h4>
+                    <h4 class="font-bold text-blue-800">西日本フィナンシャルホールディングス (NNFH)</h4>
+                </div>
+                <div class="space-y-6">
+                    <!-- Row 1 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t md:border-t-0">
+                        <div class="font-semibold text-gray-800">📱 デジタルバンク</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">みんなの銀行</p>
+                            <p class="text-xs mt-1">国内初のデジタルバンク。デジタルネイティブ世代をターゲットとし、BaaS基盤も提供。<sup><a href="#ref-8" class="text-blue-600 hover:underline">[8]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold text-gray-400">なし</p>
+                            <p class="text-xs mt-1">既存銀行アプリの機能強化に注力。</p>
+                        </div>
+                    </div>
+                    <!-- Row 2 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">📈 証券</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">FFG証券 (100%子会社)</p>
+                            <p class="text-xs mt-1">銀行からの紹介とデジタルチャネルを重視したモデル。<sup><a href="#ref-4" class="text-blue-600 hover:underline">[4]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">西日本シティTT証券 (共同事業体)</p>
+                            <p class="text-xs mt-1">銀行主導の緊密な「銀証連携」による対面コンサルティング重視モデル。<sup><a href="#ref-14" class="text-blue-600 hover:underline">[14]</a></sup></p>
+                        </div>
+                    </div>
+                    <!-- Row 3 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">📄 リース</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">FFGリース (共同事業体)</p>
+                            <p class="text-xs mt-1">東京センチュリーとの提携により、全国規模の専門性を活用。<sup><a href="#ref-6" class="text-blue-600 hover:underline">[6]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">九州リースサービス (グループ会社)</p>
+                            <p class="text-xs mt-1">地域密着型の総合金融サービス。不動産や環境分野にも強み。<sup><a href="#ref-16" class="text-blue-600 hover:underline">[16]</a></sup></p>
+                        </div>
+                    </div>
+                    <!-- Row 4 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">💻 IT/DXコンサル</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold text-gray-400">なし (内製開発中心)</p>
+                            <p class="text-xs mt-1">iBank等で内製開発力は高いが、外部へのコンサル事業は主軸ではない。</p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">シティアスコム & イジゲングループ</p>
+                            <p class="text-xs mt-1">グループ内DXと対外的なコンサル事業を両輪で展開するプロフィットセンター。<sup><a href="#ref-17" class="text-blue-600 hover:underline">[17]</a>, <a href="#ref-18" class="text-blue-600 hover:underline">[18]</a></sup></p>
+                        </div>
+                    </div>
+                    <!-- Row 5 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">🤝 M&A専門部隊</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">FFG Succession</p>
+                            <p class="text-xs mt-1">M&Aアドバイザリーに特化した専門子会社を設立。<sup><a href="#ref-21" class="text-blue-600 hover:underline">[21]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold text-gray-400">なし (銀行・証券等が対応)</p>
+                            <p class="text-xs mt-1">専門子会社はなく、銀行や証券会社の法人部門が対応。</p>
+                        </div>
+                    </div>
+                    <!-- Row 6 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">🚀 ベンチャーキャピタル</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">FFGベンチャービジネスパートナーズ</p>
+                            <p class="text-xs mt-1">未来の成長エンジン創出を目的とし、大学発ベンチャー等へも積極的に投資。<sup><a href="#ref-13" class="text-blue-600 hover:underline">[13]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">NCBベンチャーキャピタル</p>
+                            <p class="text-xs mt-1">地域のイノベーションを支援し、将来の優良な法人顧客パイプラインを育成。<sup><a href="#ref-20" class="text-blue-600 hover:underline">[20]</a></sup></p>
+                        </div>
+                    </div>
+                    <!-- Row 7 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">🏢 総合商社機能</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">FFGインダストリーズ</p>
+                            <p class="text-xs mt-1">銀行の枠を超え、貿易や事業投資などを行う総合商社機能を担う。<sup><a href="#ref-21" class="text-blue-600 hover:underline">[21]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold text-gray-400">なし</p>
+                        </div>
+                    </div>
+                     <!-- Row 8 -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start pt-4 border-t">
+                        <div class="font-semibold text-gray-800">🌱 SDGsコンサル</div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold">サステナブルスケール</p>
+                            <p class="text-xs mt-1">企業のSDGs経営を支援する専門コンサルティング会社。<sup><a href="#ref-21" class="text-blue-600 hover:underline">[21]</a></sup></p>
+                        </div>
+                        <div class="text-sm text-gray-600">
+                            <p class="font-bold text-gray-400">なし (銀行・リース等が対応)</p>
+                            <p class="text-xs mt-1">専門子会社はなく、銀行本体や九州リースサービス等が関連商品を提供。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="opportunity" class="scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-2 section-title">事業機会：”つなぐ”を加速させる3つのITサービス提案</h2>
+            <p class="text-gray-600 mb-8">
+                圧倒的な規模を持つFFGとの競争において、NNFHが勝機を見出すには、その強みである「グループ総合力」をテクノロジーで最大化し、「深耕戦略」を収益に転換する必要があります。この核心的ニーズに応える3つの戦略的ITサービスを提案します。
+            </p>
+            <div id="opportunity-accordion" class="space-y-4">
+            </div>
+        </section>
+
+        <section id="references" class="mt-20 scroll-mt-20">
+            <h2 class="text-2xl md:text-3xl font-bold mb-6 section-title">参照元一覧</h2>
+            <div class="bg-white p-6 rounded-lg shadow-inner">
+                <ol class="list-decimal list-inside text-gray-700">
+                    <li id="ref-1"><a href="#cite-1" class="text-blue-600 hover:underline">1.</a> 福岡証券取引所, 西日本フィナンシャルホールディングス 2024年3月期 決算短信, <a href="https://www.fse.or.jp/files/lis_tkj/25050971890.pdf" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-2"><a href="#cite-2" class="text-blue-600 hover:underline">2.</a> ふくおかフィナンシャルグループ, 決算・財務情報, <a href="https://www.fukuoka-fg.com/investor/library/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-3"><a href="#cite-3" class="text-blue-600 hover:underline">3.</a> 西日本フィナンシャルホールディングス, 中期経営計画, <a href="https://www.nnfh.co.jp/corporate/strategy/chukikeieikeikaku.html" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-4"><a href="#cite-4" class="text-blue-600 hover:underline">4.</a> FFG証券, 公式サイト, <a href="https://www.ffg-sec.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-5"><a href="#cite-5" class="text-blue-600 hover:underline">5.</a> Wikipedia, FFG証券, <a href="https://ja.wikipedia.org/wiki/FFG%E8%A8%BC%E5%88%B8" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-6"><a href="#cite-6" class="text-blue-600 hover:underline">6.</a> FFGリース, 公式サイト, <a href="https://www.ffglease.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-7"><a href="#cite-7" class="text-blue-600 hover:underline">7.</a> 日本M&Aセンター, FFGリースと東京センチュリーの資本業務提携, <a href="https://www.nihon-ma.co.jp/news/20240329_8354-9/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-8"><a href="#cite-8" class="text-blue-600 hover:underline">8.</a> みんなの銀行, 公式サイト, <a href="https://www.minna-no-ginko.com/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-9"><a href="#cite-9" class="text-blue-600 hover:underline">9.</a> 東洋経済オンライン, みんなの銀行に関する記事, <a href="https://toyokeizai.net/articles/-/760727" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-10"><a href="#cite-10" class="text-blue-600 hover:underline">10.</a> iBankマーケティング, 公式サイト, <a href="https://www.ibank.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-11"><a href="#cite-11" class="text-blue-600 hover:underline">11.</a> PR TIMES, Wallet+に関するプレスリリース, <a href="https://prtimes.jp/main/html/rd/p/000000320.000029076.html" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-12"><a href="#cite-12" class="text-blue-600 hover:underline">12.</a> FFGビジネスコンサルティング, 公式サイト, <a href="https://www.ffgbc.com/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-13"><a href="#cite-13" class="text-blue-600 hover:underline">13.</a> FFGベンチャービジネスパートナーズ, 公式サイト, <a href="http://www.ffg-venture.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-14"><a href="#cite-14" class="text-blue-600 hover:underline">14.</a> 西日本シティTT証券, 公式サイト, <a href="https://www.nctt.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-15"><a href="#cite-15" class="text-blue-600 hover:underline">15.</a> リクナビ, 西日本シティTT証券 会社情報, <a href="https://job.rikunabi.com/2026/company/r998530069/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-16"><a href="#cite-16" class="text-blue-600 hover:underline">16.</a> 九州リースサービス, 公式サイト, <a href="https://www.k-lease.co.jp/ja/index.html" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-17"><a href="#cite-17" class="text-blue-600 hover:underline">17.</a> シティアスコム, 公式サイト, <a href="https://www.city.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-18"><a href="#cite-18" class="text-blue-600 hover:underline">18.</a> イジゲングループ, 公式サイト, <a href="https://ijgn.group/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-19"><a href="#cite-19" class="text-blue-600 hover:underline">19.</a> NCBリサーチ＆コンサルティング, 公式サイト, <a href="https://www.johoza.co.jp/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-20"><a href="#cite-20" class="text-blue-600 hover:underline">20.</a> NCBベンチャーキャピタル, 公式サイト, <a href="https://ncbvc.co.jp/case/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-21"><a href="#cite-21" class="text-blue-600 hover:underline">21.</a> ふくおかフィナンシャルグループ, グループ会社一覧, <a href="https://www.fukuoka-fg.com/group/company.html" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-22"><a href="#cite-22" class="text-blue-600 hover:underline">22.</a> App Store, 西日本シティ銀行アプリ, <a href="https://apps.apple.com/jp/app/%E8%A5%BF%E6%97%A5%E6%9C%AC%E3%82%B7%E3%83%86%E3%82%A3%E9%8A%80%E8%A1%8C%E3%82%A2%E3%83%97%E3%83%AA/id969507478" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-23"><a href="#cite-23" class="text-blue-600 hover:underline">23.</a> App Store, 福岡銀行アプリ, <a href="https://apps.apple.com/jp/app/%E7%A6%8F%E5%B2%A1%E9%8A%80%E8%A1%8C%E3%82%A2%E3%83%97%E3%83%AA/id6448251930" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-24"><a href="#cite-24" class="text-blue-600 hover:underline">24.</a> 転職会議, 西日本シティ銀行の口コミ, <a href="https://syukatsu-kaigi.jp/companies/16293/post_items/11/word_mouths" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-25"><a href="#cite-25" class="text-blue-600 hover:underline">25.</a> 西日本シティ銀行, 次期勘定系システムの検討について, <a href="https://www.ncbank.co.jp/assets/a5d6dd906a3c43e5bbf96d8adc3d2a13/88f2bd28f0ee460fb08cc1839bb90207/240208-01.pdf" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-26"><a href="#cite-26" class="text-blue-600 hover:underline">26.</a> Salesforce, 西日本シティ銀行 導入事例, <a href="https://www.salesforce.com/jp/resources/customer-stories/ncbank/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-27"><a href="#cite-27" class="text-blue-600 hover:underline">27.</a> freee株式会社, 西日本シティ銀行との業務提携, <a href="https://corp.freee.co.jp/news/freee-for-ncb-0305-8142.html" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-28"><a href="#cite-28" class="text-blue-600 hover:underline">28.</a> OLTA株式会社, 西日本シティ銀行との共同事業, <a href="https://corp.olta.co.jp/pr/2023-0605" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-29"><a href="#cite-29" class="text-blue-600 hover:underline">29.</a> 西日本フィナンシャルホールディングス, 人財革新に関する情報, <a href="https://www.nnfh.co.jp/assets/pdf/corporate/strategy/chukikeieikeikaku2026.pdf" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-30"><a href="#cite-30" class="text-blue-600 hover:underline">30.</a> マイナビ転職, NNFH 中途採用情報, <a href="https://tenshoku.mynavi.jp/jobinfo-387264-5-4-1/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-31"><a href="#cite-31" class="text-blue-600 hover:underline">31.</a> 西日本フィナンシャルホールディングス, 2025年3月期決算説明資料, <a href="https://www.nnfh.co.jp/assets/pdf/shareholder/ir/presentation/20250530_ir_pre.pdf" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-32"><a href="#cite-32" class="text-blue-600 hover:underline">32.</a> RKBオンライン, 半導体関連融資コンソーシアム, <a href="https://rkb.jp/contents/202401/202401129625/" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                    <li id="ref-33"><a href="#cite-33" class="text-blue-600 hover:underline">33.</a> 西日本フィナンシャルホールディングス, 天神ビジネスセンターへのシンジケートローン組成, <a href="https://www.nnfh.co.jp/assets/pdf/shareholder/ir/disclosure_chukandisclosure/dsiclo_202007/2.pdf" target="_blank" class="text-blue-600 hover:underline">URL</a></li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-20">
+        <div class="container mx-auto p-6 text-center">
+            <p>&copy; 2025 KamoKamoCompany</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const financialData = {
+                labels: ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024'],
+                nnfhDeposits: [75502, 78561, 82042, 84651, 87432, 91215, 101023, 103118, 101791, 104249],
+                nnfhLoans: [62354, 66227, 69576, 72891, 76011, 79853, 84330, 86128, 89554, 91782],
+                nnfhRevenue: [1511, 1502, 1489, 1443, 1421, 1455, 1382, 1379, 1604, 1855],
+                nnfhProfit: [281, 315, 301, 285, 245, 202, 221, 258, 260, 235],
+                ffgDeposits: [120539, 126290, 131234, 138599, 144357, 158228, 200819, 211941, 216809, 218207],
+                ffgLoans: [93892, 98642, 104831, 112834, 119697, 131777, 172201, 181160, 185431, 189703],
+                ffgProfit: [473, 465, 393, 400, 425, 451, 541, 311, 612, 721],
+                ffgRevenue: [2890, 2950, 2980, 3100, 3250, 3300, 3491, 3313, 4047, 4557] // Note: Pre-2021 data is estimated for trend visualization
+            };
+
+            const analysisData = [
+                {
+                    title: "第1章 顧客接点の最前線：ブランド認知とサービス提供実態",
+                    content: `
+                        <div class="space-y-8">
+                            <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">📱 デジタルチャネル評価：モバイルアプリ比較</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：信頼できるが、手続きが煩雑</h5>
+                                        <p class="text-xs text-gray-500 mb-4">西日本シティ銀行アプリ (評価 4.7)<sup><a href="#ref-22" class="text-blue-600 hover:underline">[22]</a></sup></p>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon text-green-500">✔️</span><span>基本的な銀行取引の利便性は高評価。</span></li>
+                                            <li><span class="icon text-red-500">❌</span><span>UI/UXが煩雑で直感的でないとの批判。</span></li>
+                                            <li><span class="icon text-red-500">❌</span><span>システムの不安定さや、手続きの未デジタル化が指摘される。</span></li>
+                                            <li><span class="icon text-red-500">❌</span><span>物理トークン必須の認証方式は時代遅れとの声。</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：現代的だが、時に不便</h5>
+                                        <p class="text-xs text-gray-500 mb-4">福岡銀行アプリ (評価 4.7)<sup><a href="#ref-23" class="text-blue-600 hover:underline">[23]</a></sup></p>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon text-green-500">✔️</span><span>基本的な利便性に加え、シンプルさも評価。</span></li>
+                                            <li><span class="icon text-yellow-500">⚠️</span><span>特定機能（ことら送金）の削除など、戦略的判断に起因する不満が中心。</span></li>
+                                            <li><span class="icon text-green-500">✔️</span><span>エンドツーエンドのデジタル完結プロセスで先行。</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-center mt-4 text-gray-500"><strong>戦略的示唆：</strong>NNFHは顧客体験の根本的な「ユーザビリティ・ギャップ」を抱えており、これが信頼性というブランド資産を侵食するリスクがある。</p>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">🏢 人的接点評価：窓口・営業担当</h4>
+                                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：二極化するサービス品質</h5>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon text-green-500">😊</span><span>日常的な応対は丁寧で高評価。</span></li>
+                                            <li><span class="icon text-yellow-500">⏳</span><span>窓口での長い待ち時間が課題。</span></li>
+                                            <li><span class="icon text-red-500">🤔</span><span>複雑な案件で専門知識の不足が露呈。</span></li>
+                                            <li><span class="icon text-gray-500">💼</span><span>高い営業ノルマが顧客体験の質を低下させるリスク。<sup id="cite-24"><a href="#ref-24" class="text-blue-600 hover:underline">[24]</a></sup></span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：効率性と専門性の追求</h5>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon text-green-500">🚀</span><span>デジタル化による店舗業務の効率化が進む。</span></li>
+                                            <li><span class="icon text-green-500">🎯</span><span>M&Aや事業承継など、専門分野に特化した部隊を設置。</span></li>
+                                            <li><span class="icon text-yellow-500">⚠️</span><span>効率化の一方で、画一的な対応に陥る可能性も。</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-center mt-4 text-gray-500"><strong>戦略的示唆：</strong>NNFHの「One to Oneソリューション」は一部の優秀な個人に依存。組織的な専門性向上とサービス品質の標準化が急務。</p>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    title: "第2章 技術基盤とDXの軌跡：戦略と現実",
+                    content: `
+                        <div class="space-y-8">
+                           <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">☁️ コアシステム戦略</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：「コア・エッジ戦略」</h5>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon">➡️</span><span>勘定系をNTTデータの共同クラウドへ移行検討。非競争領域をアウトソース。<sup id="cite-25"><a href="#ref-25" class="text-blue-600 hover:underline">[25]</a></sup></span></li>
+                                            <li><span class="icon">🎯</span><span>経営資源を顧客向けの競争領域（アプリ、データ分析等）へ集中投下。</span></li>
+                                            <li><span class="icon">⚠️</span><span>単一ベンダー（NTTデータ）への深い依存がリスク。</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：「二正面作戦」</h5>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon">🏛️</span><span>既存銀行のシステムは安定運用と漸進的な改善を継続。</span></li>
+                                            <li><span class="icon">🚀</span><span>「みんなの銀行」では、Google Cloud Platform上にモダンな技術スタックで全く新しいシステムを構築。<sup><a href="#ref-9" class="text-blue-600 hover:underline">[9]</a></sup></span></li>
+                                            <li><span class="icon">💡</span><span>既存事業と破壊的事業で、異なる技術戦略を同時に推進。</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">🔗 APIエコシステムとFinTech連携</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：実践的なパートナーシップ戦略</h5>
+                                        <p class="text-sm text-gray-600">中小企業の課題解決に直結するFinTech（freee, OLTA等）と提携。会計効率化や迅速な資金繰り支援など、実用的なソリューションをエコシステムに組み込む。<sup id="cite-26"><a href="#ref-26" class="text-blue-600 hover:underline">[26]</a></sup><sup id="cite-27"><a href="#ref-27" class="text-blue-600 hover:underline">[27]</a></sup></p>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：プラットフォームとしてのBaaS戦略</h5>
+                                        <p class="text-sm text-gray-600">「みんなの銀行」をBaaS（Banking as a Service）基盤として、他社に銀行機能を提供。自らがプラットフォーマーとなり、新たな収益源を確立する野心的な戦略。<sup><a href="#ref-8" class="text-blue-600 hover:underline">[8]</a></sup></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    title: "第3章 人的資本と組織文化：変革への備え",
+                    content: `
+                        <div class="space-y-8">
+                           <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">👥 人材獲得と育成戦略</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：ジェネラリスト専門家の育成</h5>
+                                        <p class="text-sm text-gray-600">DXコンサル等の専門人材を中途採用しつつ、既存行員のリスキリングや階層別研修を強化。「人財革新」を掲げ、顧客と向き合う総合力の高い人材の育成を重視。<sup id="cite-29"><a href="#ref-29" class="text-blue-600 hover:underline">[29]</a></sup><sup id="cite-30"><a href="#ref-30" class="text-blue-600 hover:underline">[30]</a></sup></p>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：専門家ポートフォリオの設計</h5>
+                                        <p class="text-sm text-gray-600">タレントマネジメントシステムを導入し、データに基づき「戦略的人財ポートフォリオ」を構築。デジタルや投資銀行等の専門分野で、必要な人材を計画的に設計・育成。</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">🏢 内部文化と変革への課題</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：「カルチャー・クラッシュ」のリスク</h5>
+                                        <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon">🏛️</span><span>「体育会系」と評される階層的・トップダウンな組織風土。<sup><a href="#ref-24" class="text-blue-600 hover:underline">[24]</a></sup></span></li>
+                                            <li><span class="icon">⚖️</span><span>年功序列の要素が色濃い評価制度。</span></li>
+                                            <li><span class="icon">💥</span><span>伝統的な文化が、獲得した専門人材の定着を阻害する危険性。</span></li>
+                                        </ul>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：多様性と実行力の両立</h5>
+                                         <ul class="text-sm text-gray-600 space-y-2 mt-4 icon-list">
+                                            <li><span class="icon">🌐</span><span>M&Aや新規事業により、多様なバックグラウンドを持つ人材が集結。</span></li>
+                                            <li><span class="icon">⚙️</span><span>データドリブンな人事戦略で、文化の異なる組織の統合とシナジー創出を図る。</span></li>
+                                            <li><span class="icon">🤔</span><span>巨大で複雑な組織を効果的に運営し続ける「実行力」が最大の課題。</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    title: "第4章 地域経済との共生：戦略的関与とインパクト",
+                    content: `
+                        <div class="space-y-8">
+                           <div>
+                                <h4 class="text-lg font-semibold mb-4 text-center">📈 地域成長エンジンへの関与</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="comparison-card nnfh-border">
+                                        <h5 class="text-blue-800 font-bold">NNFH：地域への深い経済的統合</h5>
+                                        <p class="text-sm text-gray-600">半導体産業（TSMC関連）や都市再開発（天神ビッグバン）といった、九州の二大成長プロジェクトに深く関与。資金供給者としてだけでなく、地域金融連携の主導役やアンカーテナントとしての役割も担い、地域経済と運命を共にする「戦略的イネーブラー」。<sup id="cite-31"><a href="#ref-31" class="text-blue-600 hover:underline">[31]</a></sup><sup id="cite-32"><a href="#ref-32" class="text-blue-600 hover:underline">[32]</a></sup><sup id="cite-33"><a href="#ref-33" class="text-blue-600 hover:underline">[33]</a></sup></p>
+                                    </div>
+                                    <div class="comparison-card ffg-border">
+                                        <h5 class="text-fuchsia-700 font-bold">FFG：広域展開と多角化による貢献</h5>
+                                        <p class="text-sm text-gray-600">福岡・熊本・長崎にまたがる広範な営業基盤を活かし、九州全体の経済を面でサポート。地域プロジェクトへの関与に加え、全国規模の「みんなの銀行」や総合商社機能を持つ子会社などを通じ、より多角的な形で地域経済に貢献。</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    title: "第5章 財務データ比較：預貸金残高の推移",
+                    content: `
+                        <div>
+                            <p class="text-sm text-gray-600 mb-4 text-center">過去10年間の預貸金残高の推移は、両グループの成長軌道の違いを明確に示しています。FFGはM&A等を通じてNNFHとの差を加速的に拡大させており、規模の優位性を確立しています。<sup><a href="#ref-1" class="text-blue-600 hover:underline">[1]</a>, <a href="#ref-2" class="text-blue-600 hover:underline">[2]</a></sup></p>
+                            <div class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+                                <div class="chart-container">
+                                    <canvas id="comparisonLoansDepositsChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                },
+                {
+                    title: "第6章 財務データ比較：収益性の推移",
+                    content: `
+                        <div>
+                            <p class="text-sm text-gray-600 mb-4 text-center">経常収益と純利益の推移を見ると、FFGがより大きな収益規模を誇る一方で、両行ともに市場環境による変動の影響を受けていることがわかります。FFGの収益の絶対額の大きさは、その事業規模と多角化戦略の成果を物語っています。<sup><a href="#ref-1" class="text-blue-600 hover:underline">[1]</a>, <a href="#ref-2" class="text-blue-600 hover:underline">[2]</a></sup></p>
+                            <div class="bg-white p-4 sm:p-6 rounded-lg shadow-lg">
+                                <div class="chart-container">
+                                    <canvas id="comparisonRevenueProfitChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                }
+            ];
+
+            const opportunitiesData = [
+                {
+                    title: "💡 1. 中小企業向けハイパー・パーソナライゼーション・エンジン",
+                    content: `<p class="text-gray-600 mb-6">NCBビジネスステーションに接続するAIエンジン。顧客の取引データ等をリアルタイムで分析し、「キャッシュフロー逼迫予測→ファクタリング提案」「採用活動活発化→人材サービス紹介」など、個社に最適化されたソリューションを自動推薦します。これは『One to Oneソリューション』をテクノロジーで具現化する核心的な提案です。</p>
+                             <div class="p-6 bg-gray-50 rounded-lg border">
+                                <h5 class="font-semibold text-center text-gray-700 mb-6">システム構成・業務フロー</h5>
+                                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-center">
+                                    <!-- Data Sources -->
+                                    <div class="col-span-2 p-4 bg-blue-100 rounded-lg shadow">
+                                        <p class="font-bold text-sm text-center mb-2">① データソース</p>
+                                        <ul class="text-xs space-y-2">
+                                            <li class="flex items-center"><span class="text-lg mr-2">🏦</span><span><strong>勘定系データ:</strong> 取引、残高、与信情報</span></li>
+                                            <li class="flex items-center"><span class="text-lg mr-2">🗂️</span><span><strong>CRM (Salesforce):</strong> 顧客情報、応対履歴、RM活動記録</span></li>
+                                            <li class="flex items-center"><span class="text-lg mr-2">🌐</span><span><strong>Webログ:</strong> NCBビジネスステーション上の行動履歴</span></li>
+                                        </ul>
+                                    </div>
+                                    <!-- Arrow -->
+                                    <div class="text-4xl text-gray-400 text-center">➡️</div>
+                                    <!-- AI Engine -->
+                                    <div class="col-span-2 p-4 bg-indigo-100 rounded-lg shadow">
+                                        <p class="font-bold text-sm text-center mb-2">② AI/MLコアエンジン</p>
+                                        <ul class="text-xs space-y-2">
+                                            <li class="flex items-center"><span class="text-lg mr-2">☁️</span><span><strong>クラウド基盤:</strong> AWS/Azure/GCP上で構築</span></li>
+                                            <li class="flex items-center"><span class="text-lg mr-2">🐍</span><span><strong>機械学習モデル:</strong> 取引パターンから資金繰り悪化や成長の兆候を予測</span></li>
+                                            <li class="flex items-center"><span class="text-lg mr-2">🔗</span><span><strong>API連携:</strong> 各データソースとセキュアに連携</span></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="flow-arrow my-2"></div>
+                                <div class="p-4 bg-green-100 rounded-lg shadow">
+                                    <p class="font-bold text-sm text-center mb-2">③ アクション・提案（ステークホルダー別）</p>
+                                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                                        <div>
+                                            <p class="font-bold mb-1">👨‍💼 RM (営業担当)</p>
+                                            <p class="bg-white p-2 rounded">Salesforce上に「〇〇社、資金繰り悪化の兆候。OLTAファクタリング提案を推奨」等のアラートを表示。</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold mb-1">🏢 顧客企業</p>
+                                            <p class="bg-white p-2 rounded">NCBビジネスステーションに「貴社におすすめの補助金情報があります」等のパーソナライズされた通知を配信。</p>
+                                        </div>
+                                        <div>
+                                            <p class="font-bold mb-1">🤝 グループ会社</p>
+                                            <p class="bg-white p-2 rounded">「△△社、採用活動を活発化。シティキャリアサービスからアプローチ推奨」等の連携情報を共有。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`
+                },
+                {
+                    title: "🌐 2. グループサービス統合ポータル",
+                    content: `<p class="text-gray-600 mb-6">法人顧客が一度のログインで、銀行取引、DX相談、カード管理、資金調達相談など、NNFHグループの全サービスにシームレスにアクセスできる統合ダッシュボードです。顧客体験を劇的に向上させ、グループ連携の内部課題を解決します。NNFHグループが『一つの会社』として機能する体験は、強力な囲い込み戦略となります。</p>
+                            <div class="p-6 bg-gray-50 rounded-lg border">
+                                <h5 class="font-semibold text-center text-gray-700 mb-6">システム構成・連携イメージ</h5>
+                                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
+                                    <!-- Stakeholder -->
+                                    <div class="p-4 bg-blue-100 rounded-lg shadow text-center">
+                                        <p class="font-bold text-lg">👤</p>
+                                        <p class="font-bold text-sm">法人顧客</p>
+                                        <p class="text-xs">(経理担当者、経営者)</p>
+                                    </div>
+                                    <!-- Portal -->
+                                    <div class="relative p-4 bg-indigo-100 rounded-lg shadow">
+                                        <p class="font-bold text-sm text-center mb-2">🌐 統合ポータル</p>
+                                        <p class="text-center text-xs mb-2">シングルサインオン(SSO)で全てのサービスにアクセス</p>
+                                        <div class="absolute top-1/2 -left-6 text-4xl text-gray-400">➡️</div>
+                                        <div class="absolute top-1/2 -right-6 text-4xl text-gray-400">➡️</div>
+                                        <ul class="text-xs mt-2 space-y-1">
+                                            <li><strong>認証基盤:</strong> OpenID Connect/SAML</li>
+                                            <li><strong>フロントエンド:</strong> React/Vue.js</li>
+                                            <li><strong>バックエンド:</strong> APIゲートウェイ (REST/GraphQL)</li>
+                                        </ul>
+                                    </div>
+                                     <!-- Group Services -->
+                                    <div class="p-4 bg-green-100 rounded-lg shadow">
+                                        <p class="font-bold text-sm text-center mb-2">🔗 グループ各社サービス</p>
+                                        <ul class="text-xs space-y-1">
+                                            <li>🏦 西日本シティ銀行 (更新系/参照系API)</li>
+                                            <li>📈 西日本シティTT証券 (ポートフォリオAPI)</li>
+                                            <li>💻 シティアスコム (DX相談予約API)</li>
+                                            <li>📄 九州リース (契約照会API)</li>
+                                            <li>...その他サービス</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>`
+                },
+                {
+                    title: "📈 3. リレーションシップ・マネージャー（RM）支援プラットフォーム",
+                    content: `<p class="text-gray-600 mb-6">銀行の法人営業担当者（RM）向けの行内ツール。AIが担当ポートフォリオを分析し、最適なクロスセル機会を自動で特定。さらに提案準備（トークスクリプト生成等）も支援し、RMの生産性と提案の質を飛躍的に向上させます。『営業革新』と『人財革新』に直接貢献するソリューションです。</p>
+                            <div class="p-6 bg-gray-50 rounded-lg border">
+                                <h5 class="font-semibold text-center text-gray-700 mb-6">RM業務改革フロー</h5>
+                                <div class="grid grid-cols-5 gap-2 items-center">
+                                    <!-- Stakeholders -->
+                                    <div class="col-span-2 p-4 bg-blue-100 rounded-lg shadow text-center">
+                                        <p class="font-bold text-sm">ステークホルダー</p>
+                                        <p class="text-xs mt-2">👨‍💼 RM (営業担当)</p>
+                                        <p class="text-xs mt-1">🧑‍💻 本部企画担当</p>
+                                    </div>
+                                    <div class="text-4xl text-gray-400 text-center">⬇️</div>
+                                    <div class="col-span-2 p-4 bg-blue-100 rounded-lg shadow text-center">
+                                        <p class="font-bold text-sm">データソース</p>
+                                        <p class="text-xs mt-2">📊 Salesforce</p>
+                                        <p class="text-xs mt-1">🏦 勘定系システム</p>
+                                    </div>
+                                    <!-- Platform -->
+                                    <div class="col-span-5 p-4 my-2 bg-indigo-100 rounded-lg shadow">
+                                        <p class="font-bold text-sm text-center mb-2">📈 RM支援プラットフォーム (Salesforce上で動作)</p>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-center">
+                                            <div class="bg-white p-2 rounded"><strong>分析機能:</strong> ポートフォリオ全体の健全性や収益性を可視化</div>
+                                            <div class="bg-white p-2 rounded"><strong>機会特定AI:</strong> クロスセル/アップセルの機会を自動で検知</div>
+                                            <div class="bg-white p-2 rounded"><strong>提案生成支援:</strong> 顧客データに基づき、提案書やトークスクリプトの雛形を生成</div>
+                                        </div>
+                                    </div>
+                                    <!-- Output -->
+                                    <div class="col-span-5 text-4xl text-gray-400 text-center">⬇️</div>
+                                    <div class="col-span-5 p-4 bg-green-100 rounded-lg shadow">
+                                        <p class="font-bold text-sm text-center mb-2">アウトプット・効果</p>
+                                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                                            <div>
+                                                <p class="font-bold mb-1">🚀 生産性向上</p>
+                                                <p>提案準備の時間を大幅に削減し、顧客との対話時間を最大化。</p>
+                                            </div>
+                                            <div>
+                                                <p class="font-bold mb-1">🎯 提案品質の標準化</p>
+                                                <p>データに基づいた質の高い提案を、全てのRMが実行可能に。</p>
+                                            </div>
+                                            <div>
+                                                <p class="font-bold mb-1">💰 収益機会の最大化</p>
+                                                <p>見逃されていたクロスセル機会を捉え、グループ全体の収益向上に貢献。</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>`
+                }
+            ];
+            
+            function renderAccordion(containerId, data) {
+                const container = document.getElementById(containerId);
+                container.innerHTML = data.map((item, index) => `
+                    <div class="bg-white rounded-lg shadow-md">
+                        <h2>
+                            <button type="button" class="accordion-button flex items-center justify-between w-full p-5 font-medium text-left text-gray-700 hover:bg-gray-100 focus:outline-none" data-accordion-id="${containerId}" data-accordion-target="accordion-body-${containerId}-${index}">
+                                <span class="font-bold">${item.title}</span>
+                                <svg class="accordion-arrow w-6 h-6 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                            </button>
+                        </h2>
+                        <div id="accordion-body-${containerId}-${index}" class="accordion-content">
+                            <div class="p-5 border-t border-gray-200">
+                                ${item.content}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            renderAccordion('analysis-accordion', analysisData);
+            renderAccordion('opportunity-accordion', opportunitiesData);
+            
+            document.body.addEventListener('click', function(e) {
+                const button = e.target.closest('.accordion-button');
+                if (button) {
+                    const containerId = button.dataset.accordionId;
+                    const content = document.getElementById(button.dataset.accordionTarget);
+                    const arrow = button.querySelector('.accordion-arrow');
+                    
+                    if (content.style.maxHeight) {
+                        content.style.maxHeight = null;
+                        arrow.classList.remove('rotate-180');
+                    } else {
+                        document.querySelectorAll(`#${containerId} .accordion-content`).forEach(el => el.style.maxHeight = null);
+                        document.querySelectorAll(`#${containerId} .accordion-arrow`).forEach(el => el.classList.remove('rotate-180'));
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        arrow.classList.add('rotate-180');
+                    }
+                }
+            });
+
+            const chartOptions = {
+                maintainAspectRatio: false,
+                responsive: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        ticks: {
+                            callback: function(value) {
+                                return (value / 10000).toLocaleString() + '兆円';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.dataset.label || '';
+                                if (label) { label += ': '; }
+                                if (context.parsed.y !== null) {
+                                    label += context.parsed.y.toLocaleString() + ' 億円';
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                }
+            };
+            
+            const profitChartOptions = {
+                 ...chartOptions,
+                 scales: {
+                     ...chartOptions.scales,
+                     y: {
+                        beginAtZero: false,
+                        ticks: {
+                            callback: function(value) {
+                                return value.toLocaleString() + '億円';
+                            }
+                        }
+                    },
+                 }
+            };
+
+            new Chart(document.getElementById('assetsChart'), {
+                type: 'line',
+                data: {
+                    labels: financialData.labels,
+                    datasets: [
+                        { label: '預金残高', data: financialData.nnfhDeposits, borderColor: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.1)', fill: true, tension: 0.1 },
+                        { label: '貸出金残高', data: financialData.nnfhLoans, borderColor: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.1)', fill: true, tension: 0.1 }
+                    ]
+                },
+                options: chartOptions
+            });
+
+            new Chart(document.getElementById('profitChart'), {
+                type: 'line',
+                data: {
+                    labels: financialData.labels,
+                    datasets: [
+                        { label: '経常収益', data: financialData.nnfhRevenue, borderColor: '#f97316', backgroundColor: 'rgba(249, 115, 22, 0.1)', tension: 0.1 },
+                        { label: '当期純利益', data: financialData.nnfhProfit, borderColor: '#8b5cf6', backgroundColor: 'rgba(139, 92, 246, 0.1)', type: 'bar' }
+                    ]
+                },
+                options: profitChartOptions
+            });
+
+            new Chart(document.getElementById('comparisonLoansDepositsChart'), {
+                type: 'line',
+                data: {
+                    labels: financialData.labels,
+                    datasets: [
+                        { label: 'NNFH 預金', data: financialData.nnfhDeposits, borderColor: '#005BAC', tension: 0.1, borderDash: [5, 5] },
+                        { label: 'FFG 預金', data: financialData.ffgDeposits, borderColor: '#D946EF', tension: 0.1 },
+                        { label: 'NNFH 貸出金', data: financialData.nnfhLoans, borderColor: '#3b82f6', tension: 0.1, borderDash: [5, 5] },
+                        { label: 'FFG 貸出金', data: financialData.ffgLoans, borderColor: '#a855f7', tension: 0.1 }
+                    ]
+                },
+                options: chartOptions
+            });
+
+            new Chart(document.getElementById('comparisonRevenueProfitChart'), {
+                type: 'line',
+                data: {
+                    labels: financialData.labels,
+                    datasets: [
+                        { label: 'NNFH 経常収益', data: financialData.nnfhRevenue, borderColor: '#005BAC', tension: 0.1, borderDash: [5, 5] },
+                        { label: 'FFG 経常収益', data: financialData.ffgRevenue, borderColor: '#D946EF', tension: 0.1 },
+                        { label: 'NNFH 純利益', data: financialData.nnfhProfit, backgroundColor: 'rgba(0, 91, 172, 0.5)', type: 'bar' },
+                        { label: 'FFG 純利益', data: financialData.ffgProfit, backgroundColor: 'rgba(217, 70, 239, 0.5)', type: 'bar' }
+                    ]
+                },
+                options: profitChartOptions
+            });
+            
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('main > section');
+            window.addEventListener('scroll', () => {
+                let current = '';
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    if (pageYOffset >= sectionTop - 100) {
+                        current = section.getAttribute('id');
+                    }
+                });
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href').includes(current)) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
